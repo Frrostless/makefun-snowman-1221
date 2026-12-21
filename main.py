@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""One Image: A Snowman Waiting in Line for Hot Coffee -- v1.
+"""One Image: A Snowman Waiting in Line for Hot Coffee -- v2.
 
-The queue shuffles forward; behind the snowman, a dotted trail of
-puddles marks exactly how long he has been waiting. He does not care.
-He can already smell it.
+Front of the queue at last. The menu offers small, medium, and the
+bottom row with three flames -- and the snowman is pointing straight
+at the bottom row while the barista reconsiders everything.
 
 Pure standard library: a small scanline rasterizer supersampled 2x and
 box-downsampled, plus a hand-rolled PNG encoder (zlib + struct).
@@ -233,11 +233,11 @@ def cup(cv, cx, cy, s, col=CREAM, sleeve=RED, steam=True, lid=True):
         cv.ellipse(cx, cy - s, w_top - 7, s * 0.15, COFFEE)
         cv.ellipse(cx - w_top * 0.3, cy - s - 2, w_top * 0.34, s * 0.07, (170, 110, 66))
     if steam:
-        for dx, ph in ((-0.34, 0.0), (0.34, 2.4)):
+        for dx, ph in ((-0.36, 0.0), (0.36, 0.55)):
             pts = []
             for i in range(17):
                 t = i / 16
-                pts.append((cx + dx * s + s * 0.22 * math.sin(ph + t * math.pi * 1.5),
+                pts.append((cx + dx * s + s * 0.18 * math.sin(ph + t * math.pi * 1.5),
                             cy - s * 1.55 - t * s * 1.25))
             cv.path(pts, max(6, s * 0.14), (196, 218, 238))
             cv.path(pts, max(3, s * 0.08), STEAM)
@@ -264,8 +264,8 @@ def menu_board(cv, x0, y0, x1, y1, big_flame=False):
             cv.blob(fx, ry + 6, 13, 22, CARROT, 0.3, f * 1.7)
             cv.blob(fx, ry + 13, 7, 12, YELLOW, 0.3, f)
     if big_flame:
-        cv.blob(x1 - 60, y1 - 74, 34, 58, CARROT, 0.32, 0.6)
-        cv.blob(x1 - 60, y1 - 52, 19, 34, YELLOW, 0.3, 2.0)
+        cv.blob(x1 - 168, y1 - 72, 36, 60, CARROT, 0.32, 0.6)
+        cv.blob(x1 - 168, y1 - 50, 20, 36, YELLOW, 0.3, 2.0)
 
 
 def counter(cv, x0=700, top=600, ground=900, barista=True, expr="smile"):
@@ -424,14 +424,14 @@ def snowman(cv, cx, ground, h, expr="eager", arm_l=(-0.42, -0.1),
            math.pi * 0.75, head_r * 0.18, SNOW_SH)
     # scarf: wrap + tail flying back
     tail = [(cx - mid_r * 0.7, mid_cy - mid_r * 0.86),
-            (cx - mid_r * 1.7, mid_cy - mid_r * 0.55),
-            (cx - mid_r * 1.62, mid_cy - mid_r * 0.12),
+            (cx - mid_r * 1.42, mid_cy - mid_r * 0.6),
+            (cx - mid_r * 1.36, mid_cy - mid_r * 0.16),
             (cx - mid_r * 0.66, mid_cy - mid_r * 0.34)]
     cv.poly([(x - 5, y - 5) for x, y in tail], OUT)
     cv.poly(tail, scarf)
     for i in range(3):
-        cv.line(cx - mid_r * 1.66, mid_cy - mid_r * (0.5 - i * 0.14),
-                cx - mid_r * 1.86, mid_cy - mid_r * (0.44 - i * 0.14), 6, RED_D)
+        cv.line(cx - mid_r * 1.4, mid_cy - mid_r * (0.54 - i * 0.14),
+                cx - mid_r * 1.58, mid_cy - mid_r * (0.48 - i * 0.14), 6, RED_D)
     cv.arc(head_cx, head_cy + head_r * 0.78, head_r * 0.94, head_r * 0.42,
            math.pi * 0.1, math.pi * 0.9, head_r * 0.36, OUT)
     cv.arc(head_cx, head_cy + head_r * 0.78, head_r * 0.94, head_r * 0.42,
@@ -493,31 +493,26 @@ def drips(cv, pts, r=17):
 
 
 def scene(cv):
-    # v1: the puddle trail. He has been in this queue a while, and the
-    # floor behind him keeps the receipts. Still beaming.
+    # v2: front of the queue, pointing at the three-flame row.
     cafe(cv)
-    menu_board(cv, 748, 112, 990, 368)
-    counter(cv, x0=712, top=612, ground=922, expr="smile")
-    # the queue reads left to right toward the counter: one customer
-    # behind our hero, two ahead of him, all smaller than he is
-    person(cv, 652, 942, 398, PURPLE, skin=SKIN3, hair=COAL, expr="bored",
+    menu_board(cv, 628, 84, 992, 438, big_flame=True)
+    counter(cv, x0=700, top=640, ground=928, expr="alarm")
+    # the queue behind him, shuffling up: two customers, one on her phone
+    person(cv, 222, 924, 384, TEAL, skin=SKIN, expr="stare",
+           look=(0.8, -0.4), holding="none")
+    person(cv, 98, 908, 356, PURPLE, skin=SKIN3, hair=COAL, expr="bored",
            holding="phone")
-    person(cv, 528, 930, 392, TEAL, skin=SKIN, expr="bored", holding="none")
-    # melt trail: puddles shrinking back toward the door, drips falling
-    for cx, rx in ((86, 62), (182, 76)):
-        puddle(cv, cx, 964, rx, 24)
-    puddle(cv, 330, 962, 158, 34)
-    info = snowman(cv, 330, 948, 548, expr="eager",
-                   arm_l=(-0.36, 0.18), arm_r=(0.36, -0.24))
-    drips(cv, [(222, 660), (438, 716), (262, 824), (420, 866)], r=18)
-    # empty cup held high, ready. It has been ready for some time.
+    puddle(cv, 452, 966, 150, 32)
+    # hero at the counter, twig arm stretched up at the biggest size
+    info = snowman(cv, 452, 952, 572, expr="eager",
+                   arm_l=(-0.24, 0.34), arm_r=(0.42, -0.52))
+    drips(cv, [(346, 690), (566, 760), (392, 856)], r=18)
+    # dotted sight-line from his fingertip to the three-flame cup row
     hx, hy = info["hands"][1]
-    cup(cv, hx - 4, hy - 38, 48, steam=False)
-    # the customer behind him stares at the puddle spreading to her shoes
-    person(cv, 112, 922, 398, RED, skin=SKIN2, hair=COAL, expr="stare",
-           look=(0.8, 0.6), holding="none")
-    # the prize: one steaming cup waiting on the counter
-    cup(cv, 756, 566, 44, steam=True)
+    for t in (0.2, 0.45, 0.7, 0.92):
+        cv.ellipse(hx + (820 - hx) * t, hy + (366 - hy) * t, 9, 9, RED)
+    # the extra-large cup already steaming on the counter
+    cup(cv, 752, 578, 56, steam=True)
 
 
 def main():
