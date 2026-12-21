@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""One Image: A Snowman Waiting in Line for Hot Coffee -- v2.
+"""One Image: A Snowman Waiting in Line for Hot Coffee -- v3.
 
-Front of the queue at last. The menu offers small, medium, and the
-bottom row with three flames -- and the snowman is pointing straight
-at the bottom row while the barista reconsiders everything.
+The queue has parked him right beside the radiator. His warm side is
+slumping, dripping, listing toward the heat -- and he is still not
+giving up his place. Two more customers. He can make it.
 
 Pure standard library: a small scanline rasterizer supersampled 2x and
 box-downsampled, plus a hand-rolled PNG encoder (zlib + struct).
@@ -492,27 +492,55 @@ def drips(cv, pts, r=17):
         cv.drop(x, y, r, WATER)
 
 
+def radiator(cv, x0, y0, x1, y1):
+    """Glowing cafe radiator: finned columns, heat waves, a warning
+    blush of orange on the wall behind it."""
+    cv.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * 0.85, (y1 - y0) * 0.62,
+               (255, 196, 130))
+    n = 6
+    for i in range(n):
+        fx = x0 + (x1 - x0) * (i + 0.5) / n
+        fw = (x1 - x0) / n * 0.36
+        orect(cv, fx - fw, y0, fx + fw, y1, (232, 110, 52), w=5)
+        cv.rect(fx - fw, y0 + 26, fx + fw, y0 + 44, (255, 170, 80))
+        cv.rect(fx - fw, y1 - 44, fx + fw, y1 - 26, (196, 76, 36))
+    cv.rect(x0 - 8, y0 + 8, x1 + 8, y0 + 26, OUT)
+    cv.rect(x0 - 8, y1 - 26, x1 + 8, y1 - 8, OUT)
+    for fx in (x0 + 16, x1 - 16):
+        cv.line(fx, y1, fx, y1 + 44, 10, OUT)
+    # heat waves rising off the top
+    for i, fx in enumerate((x0 + 24, (x0 + x1) / 2, x1 - 24)):
+        pts = []
+        for k in range(15):
+            t = k / 14
+            pts.append((fx + 14 * math.sin(i * 1.9 + t * math.pi * 1.6),
+                        y0 - 14 - t * 108))
+        cv.path(pts, 7, CARROT)
+        cv.path(pts, 3, YELLOW)
+
+
 def scene(cv):
-    # v2: front of the queue, pointing at the three-flame row.
+    # v3: parked beside the radiator, melting on one side, holding on.
     cafe(cv)
-    menu_board(cv, 628, 84, 992, 438, big_flame=True)
-    counter(cv, x0=700, top=640, ground=928, expr="alarm")
-    # the queue behind him, shuffling up: two customers, one on her phone
-    person(cv, 222, 924, 384, TEAL, skin=SKIN, expr="stare",
-           look=(0.8, -0.4), holding="none")
-    person(cv, 98, 908, 356, PURPLE, skin=SKIN3, hair=COAL, expr="bored",
-           holding="phone")
-    puddle(cv, 452, 966, 150, 32)
-    # hero at the counter, twig arm stretched up at the biggest size
-    info = snowman(cv, 452, 952, 572, expr="eager",
-                   arm_l=(-0.24, 0.34), arm_r=(0.42, -0.52))
-    drips(cv, [(346, 690), (566, 760), (392, 856)], r=18)
-    # dotted sight-line from his fingertip to the three-flame cup row
-    hx, hy = info["hands"][1]
-    for t in (0.2, 0.45, 0.7, 0.92):
-        cv.ellipse(hx + (820 - hx) * t, hy + (366 - hy) * t, 9, 9, RED)
-    # the extra-large cup already steaming on the counter
-    cup(cv, 752, 578, 56, steam=True)
+    menu_board(cv, 764, 104, 992, 356)
+    counter(cv, x0=736, top=622, ground=924, expr="smile")
+    radiator(cv, 528, 556, 648, 862)
+    # one customer ahead of him at the counter, clear of the radiator
+    person(cv, 706, 936, 348, GREEN, skin=SKIN2, hair=COAL, expr="bored",
+           holding="cup")
+    person(cv, 118, 922, 392, RED, skin=SKIN, expr="stare",
+           look=(0.8, 0.3), holding="none")
+    puddle(cv, 392, 966, 168, 34)
+    # hero listing toward the heat, warm side slumped, cup still raised
+    info = snowman(cv, 366, 950, 556, expr="worry", slump=0.9, lean=0.045,
+                   arm_l=(-0.3, -0.26), arm_r=(0.26, -0.4))
+    # meltwater dripping off the radiator side, drop by drop
+    drips(cv, [(500, 596), (516, 676), (502, 758), (518, 838), (462, 548)], r=18)
+    # empty cup waved clear of the heat, ready for his turn
+    hx, hy = info["hands"][0]
+    cup(cv, hx - 6, hy - 42, 48, steam=False)
+    # the prize steaming on the counter, just past the radiator
+    cup(cv, 782, 572, 44, steam=True)
 
 
 def main():
