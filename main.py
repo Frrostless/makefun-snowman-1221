@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""One Image: A Snowman Waiting in Line for Hot Coffee -- v4.
+"""One Image: A Snowman Waiting in Line for Hot Coffee -- v5.
 
-His turn. The cup is on the counter, steaming hard, and he leans his
-carrot nose over it to check the temperature like a thermometer --
-the nose is already wilting. Worth it. Totally worth it.
+Everyone in the queue has turned to stare at the puddle spreading
+from under the snowman. Everyone except the snowman, who is waving
+at the barista, eyes closed, in pure anticipation. Nearly there.
 
 Pure standard library: a small scanline rasterizer supersampled 2x and
 box-downsampled, plus a hand-rolled PNG encoder (zlib + struct).
@@ -520,29 +520,35 @@ def radiator(cv, x0, y0, x1, y1):
 
 
 def scene(cv):
-    # v4: his turn -- carrot nose over the steam, wilting, delighted.
+    # v5: the whole queue stares at his puddle; he waves, oblivious.
     cafe(cv)
-    menu_board(cv, 756, 100, 992, 352)
-    counter(cv, x0=692, top=648, ground=930, expr="alarm")
-    # the queue behind him watches the nose go soft
-    person(cv, 238, 926, 386, TEAL, skin=SKIN3, hair=COAL, expr="stare",
-           look=(0.8, -0.3), holding="none")
-    person(cv, 104, 910, 360, PURPLE, skin=SKIN, expr="stare",
-           look=(0.8, -0.3), holding="phone")
-    puddle(cv, 502, 968, 158, 34)
-    # hero leaning in over the counter, nose drooping from the steam
-    info = snowman(cv, 496, 954, 584, expr="worry", slump=0.62, lean=0.055,
-                   arm_l=(-0.26, -0.22), arm_r=(0.34, 0.02))
-    # the open cup, steaming straight up into his face; the carrot
-    # nose-tip hangs right in the steam and has started to wilt
-    cup(cv, 738, 594, 58, steam=True, lid=False)
-    nx, ny = info["nose_tip"]
-    cv.drop(nx + 4, ny + 34, 15, WATER)
-    # sweat-melt flying off his head
-    drips(cv, [(428, 392), (612, 420), (398, 500), (640, 540)], r=17)
-    # one twig hand already wrapped around the cup's sleeve
-    hx, hy = info["hands"][1]
-    cv.line(hx, hy, 706, 620, 9, WOOD)
+    menu_board(cv, 762, 104, 992, 354)
+    counter(cv, x0=730, top=624, ground=926, expr="alarm")
+    # ahead of him: two customers twisted right around to stare back
+    person(cv, 664, 938, 384, GREEN, skin=SKIN2, hair=COAL, expr="stare",
+           look=(0.8, 0.5), holding="cup", turn=-1)
+    person(cv, 556, 926, 374, PURPLE, skin=SKIN3, hair=COAL, expr="stare",
+           look=(0.8, 0.5), holding="none", turn=-1)
+    # behind him: one more, phone forgotten
+    person(cv, 110, 924, 390, RED, skin=SKIN, expr="stare",
+           look=(0.8, 0.5), holding="phone")
+    # the puddle has become a small lake with its own warning sign
+    puddle(cv, 348, 962, 216, 40)
+    # hero in bliss, waving at the barista with one twig
+    info = snowman(cv, 356, 950, 560, expr="bliss", slump=0.3,
+                   arm_l=(-0.24, 0.26), arm_r=(0.34, -0.46))
+    drips(cv, [(252, 676), (462, 730), (286, 838)], r=18)
+    # wet-floor warning sign planted in his own puddle
+    sign = [(478, 968), (540, 968), (509, 892)]
+    cv.poly([(x, y - 7) for x, y in sign], OUT)
+    cv.poly(sign, YELLOW)
+    cv.drop(509, 940, 17, WATER)
+    # motion arcs on the waving twig
+    wx, wy = info["hands"][1]
+    for rr in (42, 68):
+        cv.arc(wx, wy, rr, rr, -1.25, -0.25, 7, RED)
+    # the prize steaming on the counter
+    cup(cv, 776, 574, 44, steam=True)
 
 
 def main():
